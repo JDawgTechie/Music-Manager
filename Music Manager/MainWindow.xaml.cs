@@ -1021,7 +1021,7 @@ public partial class MainWindow : Window
             ExplorerRegisterButton.Content = state switch
             {
                 ExplorerRegistrationState.Current => "Unregister",
-                ExplorerRegistrationState.NeedsUpdate => "Re-register",
+                ExplorerRegistrationState.NeedsUpdate => "Re-Register",
                 _ => "Register"
             };
             ExplorerRegisterButton.IsEnabled = true;
