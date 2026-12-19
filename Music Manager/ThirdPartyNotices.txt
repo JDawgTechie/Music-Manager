@@ -1,0 +1,9 @@
+Music Manager uses the unmodified TagLibSharp 2.3.0 library.
+TagLibSharp is licensed under the GNU Lesser General Public License, version 2.1 or later.
+Source and author credits: https://github.com/mono/taglib-sharp
+Package: https://www.nuget.org/packages/TagLibSharp/2.3.0
+Source archive: https://github.com/JDawgTechie/Music-Manager/releases/download/v1.0.0/TagLibSharp-2.3.0-source.zip
+To use a compatible replacement, place TagLibSharp.dll beside Music Manager.exe.
+
+The File Explorer helper contains runtime code from LLVM and MinGW-w64.
+Build toolchain: https://github.com/mstorsjo/llvm-mingw/releases/tag/20251021

@@ -1,0 +1,183 @@
+<Window x:Class="MusicManager.TagEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MusicManager"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Edit Tags" Width="740" Height="850" MinWidth="600" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize" ShowInTaskbar="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        AllowDrop="True" PreviewDragOver="Artwork_DragOver" PreviewDrop="Artwork_Drop"
+        Foreground="{DynamicResource InkBrush}" FontFamily="Segoe UI" FontSize="14">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="38" ResizeBorderThickness="6"
+                            CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="ClearFieldButton" TargetType="Button">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path Width="11" Height="11" Stretch="Uniform" Data="{StaticResource ClearGlyph}"
+                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Opacity" Value="0.65"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TagFieldTextBox" TargetType="TextBox" BasedOn="{StaticResource ModernTextBox}">
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <DockPanel>
+                                <Button x:Name="ClearField" DockPanel.Dock="Right" Margin="0,0,3,0"
+                                        Style="{StaticResource ClearFieldButton}" Click="ClearField_Click"
+                                        AutomationProperties.Name="{Binding Label, StringFormat='Clear {0}'}"/>
+                                <ScrollViewer x:Name="PART_ContentHost" Background="Transparent"
+                                              Template="{StaticResource TextControlScrollViewerTemplate}"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="ClearField" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.42"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="Frame" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="1" CornerRadius="18">
+        <Grid>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Height="38" Padding="20,10,20,0" Text="Music Manager" FontWeight="SemiBold"/>
+                <Grid Margin="20,12,20,20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Clear All" Style="{StaticResource QuietButton}"
+                                    Click="ClearAll_Click" AutomationProperties.Name="Clear All Text Fields"/>
+                            <Button DockPanel.Dock="Right" Content="Add Field" Margin="0,0,8,0"
+                                    Style="{StaticResource QuietButton}" Click="AddField_Click"/>
+                            <TextBlock Text="Edit Tags" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="SelectionText" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock x:Name="MixedHint" Margin="0,6,0,0" Text="Fields marked &lt;different&gt; keep their individual values unless edited."
+                                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Margin="0,0,-16,0">
+                        <ScrollViewer.Template>
+                            <ControlTemplate TargetType="ScrollViewer">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                                            CanContentScroll="{TemplateBinding CanContentScroll}"
+                                                            Content="{TemplateBinding Content}"/>
+                                    <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical"
+                                               Maximum="{TemplateBinding ScrollableHeight}"
+                                               ViewportSize="{TemplateBinding ViewportHeight}"
+                                               Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                               Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </ScrollViewer.Template>
+                        <local:RenderScrollSurface>
+                            <ItemsControl x:Name="FieldsList" VerticalAlignment="Top" Margin="-6,0,-6,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="2" SizeChanged="FieldGrid_SizeChanged"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="6,0" Height="68">
+                                            <Label Target="{Binding ElementName=Input}" Padding="0,0,0,4"
+                                                   Foreground="{DynamicResource InkBrush}">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                                            </Label>
+                                            <TextBox x:Name="Input" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                                                     Style="{StaticResource TagFieldTextBox}" Height="36"
+                                                     AutomationProperties.Name="{Binding Label}"
+                                                     VerticalContentAlignment="Center" GotKeyboardFocus="Input_Focused"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </local:RenderScrollSurface>
+                    </ScrollViewer>
+                    <Border Grid.Row="2" Margin="0,6,0,0" Padding="12" CornerRadius="8" BorderThickness="1"
+                            Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}">
+                        <StackPanel>
+                            <TextBlock Text="Album Art" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <DockPanel LastChildFill="False">
+                                <Button x:Name="AddArtworkButton" DockPanel.Dock="Right" Content="Add From File"
+                                        VerticalAlignment="Center" Style="{StaticResource QuietButton}" Click="AddArtwork_Click"/>
+                                <Border DockPanel.Dock="Left" Width="64" Height="64" CornerRadius="4"
+                                        Background="{DynamicResource RaisedBrush}" Margin="0,0,12,0">
+                                    <Image x:Name="ArtworkPreview" Stretch="Uniform"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ArtworkStatus" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
+                                    <Button x:Name="ClearArtworkButton" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Style="{StaticResource ArtworkRemoveButton}" Click="ClearArtwork_Click"
+                                            AutomationProperties.Name="Remove Album Art"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <DockPanel Grid.Row="3" Margin="0,12,0,0">
+                        <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Style="{StaticResource ModernButton}" IsDefault="True" Click="Save_Click"/>
+                        <Button DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource QuietButton}" IsCancel="True" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Foreground="{DynamicResource DangerTextBrush}" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                </Grid>
+            </DockPanel>
+            <Path Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Stretch="None"
+                  Data="M 0,0 H 24 V 14 H 14 V 24 H 0 Z" Fill="Transparent"
+                  Cursor="SizeNWSE" shell:WindowChrome.ResizeGripDirection="TopLeft"/>
+            <Path Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Top" Stretch="None"
+                  Data="M 0,0 H 24 V 24 H 10 V 14 H 0 Z" Fill="Transparent"
+                  Cursor="SizeNESW" shell:WindowChrome.ResizeGripDirection="TopRight"/>
+            <Rectangle Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                       Fill="Transparent" Cursor="SizeNESW" shell:WindowChrome.ResizeGripDirection="BottomLeft"/>
+            <Rectangle Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                       Fill="Transparent" Cursor="SizeNWSE" shell:WindowChrome.ResizeGripDirection="BottomRight"/>
+        </Grid>
+    </Border>
+</Window>
