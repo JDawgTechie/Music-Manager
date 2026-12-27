@@ -11,6 +11,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
+using ToolInstallation;
 
 namespace MusicManager;
 
@@ -57,9 +58,8 @@ internal static class FfmpegTools
             return preferredFolder;
         string appFolder = AppDomain.CurrentDomain.BaseDirectory;
         if (File.Exists(Path.Combine(appFolder, tool))) return FinalFolderPath(appFolder);
-        foreach (string entry in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+        foreach (string directory in ToolPath.SearchDirectories())
         {
-            string directory = entry.Trim().Trim('"');
             if (!IsAbsolute(directory)) continue;
             string executable = Path.Combine(directory, tool);
             if (!File.Exists(executable)) continue;
@@ -190,7 +190,7 @@ internal static class FfmpegTools
         error is HttpRequestException or OperationCanceledException or SerializationException or Win32Exception
             or ArgumentException or NotSupportedException or UnauthorizedAccessException or IOException or InvalidDataException;
 
-    public static async Task<bool> InstallAsync(string encoderFolder, string probeFolder, Release release, Action<string> status)
+    public static async Task<(bool Installed, string PathError)> InstallAsync(string encoderFolder, string probeFolder, Release release, Action<string> status)
     {
         var tools = new[]
         {
@@ -199,6 +199,7 @@ internal static class FfmpegTools
         };
         string[] versions = await Task.WhenAll(tools.Select(tool => ReadVersionAsync(tool.Folder, tool.Name))).ConfigureAwait(false);
         var pending = tools.Where((tool, index) => !(Compare(versions[index], release.Version) >= 0)).ToArray();
+        string pathError = null;
         foreach (var group in pending.GroupBy(tool => tool.Folder, StringComparer.OrdinalIgnoreCase))
         {
             string[] names = group.Select(tool => tool.Name).ToArray();
@@ -212,8 +213,13 @@ internal static class FfmpegTools
                 int exitCode = await RunElevatedAsync(group.Key, names.Contains(EncoderName), names.Contains(ProbeName)).ConfigureAwait(false);
                 if (exitCode != 0) throw new IOException("The administrator update failed.");
             }
+            try { ToolPath.Register(group.Key); }
+            catch (Exception error) when (ToolPath.IsRegistrationError(error))
+            {
+                if (pathError == null) pathError = error.Message;
+            }
         }
-        return pending.Length > 0;
+        return (pending.Length > 0, pathError);
     }
 
     private static async Task InstallReleaseAsync(string folder, Release release, string[] needed, Action<string> status = null)

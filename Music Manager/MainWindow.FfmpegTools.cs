@@ -167,9 +167,10 @@ public partial class MainWindow
         try
         {
             FfmpegTools.Release release = await FfmpegTools.ReadLatestAsync();
-            bool changed = await FfmpegTools.InstallAsync(folder, probeFolder, release,
+            var (installed, pathError) = await FfmpegTools.InstallAsync(folder, probeFolder, release,
                 status => Dispatcher.BeginInvoke(new Action(() => FfmpegUpdateStatus.Text = status)));
-            FfmpegUpdateStatus.Text = changed ? "Tools installed" : "Tools are up to date";
+            FfmpegUpdateStatus.Text = pathError != null ? "Tools installed, but your PATH couldn't be updated. " + pathError
+                : installed ? "Tools installed and added to your PATH" : "Tools are up to date";
         }
         catch (Win32Exception error) when (error.NativeErrorCode == 1223)
         {

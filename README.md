@@ -63,4 +63,4 @@ Music Manager bundles TagLibSharp 2.3.0 under the [GNU LGPL 2.1 or later](Music%
 
 The bundled Explorer helper includes [LLVM and MinGW-w64 runtime components](Music%20Manager/Explorer/Embedded/RuntimeLicenses.txt). See the [third-party notices](Music%20Manager/ThirdPartyNotices.txt) for details.
 
-FFmpeg and ffprobe are developed by the [FFmpeg project](https://ffmpeg.org/). When you choose **Install Tools**, Music Manager downloads Gyan Doshi’s Windows builds directly from [his GitHub releases](https://github.com/GyanD/codexffmpeg/releases). These builds are licensed under [GPLv3](https://opensource.org/license/gpl-3.0).
+FFmpeg and ffprobe are developed by the [FFmpeg project](https://ffmpeg.org/). When you choose **Install Tools**, Music Manager downloads Gyan Doshi’s Windows builds directly from [his GitHub releases](https://github.com/GyanD/codexffmpeg/releases). These builds are licensed under [GPLv3](https://opensource.org/license/gpl-3.0). Music Manager adds folders to your user PATH only when it downloads and installs tools into them.
