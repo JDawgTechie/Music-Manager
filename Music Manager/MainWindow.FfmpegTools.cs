@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Navigation;
 using Ellipse = System.Windows.Shapes.Ellipse;
 
 namespace MusicManager;
@@ -45,9 +47,11 @@ public partial class MainWindow
         if (updatingFfmpegTools) return;
         int generation = ++ffmpegCheckGeneration;
         bool valid = TryGetFfmpegFolder(value, out string folder);
+        bool needsInstall = folder != null && (!File.Exists(Path.Combine(folder, FfmpegTools.EncoderName))
+            || !File.Exists(Path.Combine(folder, FfmpegTools.ProbeName)));
         UpdateFfmpegToolsButton.IsEnabled = valid && folder != null && Environment.Is64BitOperatingSystem;
-        UpdateFfmpegToolsButton.Content = folder != null && File.Exists(Path.Combine(folder, FfmpegTools.EncoderName))
-            ? "Update Tools" : "Install Tools";
+        UpdateFfmpegToolsButton.Content = folder == null || needsInstall ? "Install Tools" : "Update Tools";
+        FfmpegInstallCredit.Visibility = needsInstall && UpdateFfmpegToolsButton.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         if (debounce) await Task.Delay(450);
         if (generation != ffmpegCheckGeneration) return;
         if (!valid)
@@ -109,6 +113,19 @@ public partial class MainWindow
         string label = settingsOpen ? "Back" : showBadge ? "Settings · FFmpeg tools need attention" : "Settings";
         SettingsButton.ToolTip = label;
         AutomationProperties.SetName(SettingsButton, label);
+    }
+
+    private void FfmpegLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        e.Handled = true;
+        try
+        {
+            using Process browser = Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Win32Exception error)
+        {
+            FfmpegUpdateStatus.Text = error.Message;
+        }
     }
 
     private async void UpdateFfmpegTools_Click(object sender, RoutedEventArgs e)
