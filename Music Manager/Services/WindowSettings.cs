@@ -57,6 +57,7 @@ internal sealed class WindowSettings
     public int ConversionWorkers { get; set; }
     [DataMember(EmitDefaultValue = false)]
     public string ConversionToolFolder { get; set; }
+    public string ConversionProbeFolder { get; set; }
 
     public WindowSettings() => SetDefaults();
 
@@ -70,7 +71,7 @@ internal sealed class WindowSettings
         Mp3Mode.Variable => IsFinite(VbrQuality) ? Math.Max(0, Math.Min(9, Math.Round(VbrQuality * 2) / 2)) : 2,
         Mp3Mode.Average => Math.Max(8, Math.Min(320, AbrRate)),
         _ => Mp3Options.ConstantRates.Contains(CbrRate) ? CbrRate : 320
-    }, Math.Max(1, Math.Min(Environment.ProcessorCount, ConversionWorkers)), ConversionToolFolder);
+    }, Math.Max(1, Math.Min(Environment.ProcessorCount, ConversionWorkers)), ConversionToolFolder, ConversionProbeFolder);
 
     public static WindowSettings Load()
     {

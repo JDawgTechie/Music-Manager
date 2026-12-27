@@ -91,7 +91,7 @@ public partial class MainWindow : Window
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        _ = CheckFfmpegToolsAsync(settings.ConversionToolFolder);
+        _ = CheckFfmpegToolsAsync(settings.ConversionToolFolder, settings.ConversionProbeFolder);
         await ScanAsync();
         if (explorerPaths == null || closeAfterOperation || !IsVisible) return;
         MusicTrack[] selected = music.Where(track => track.Status == null).ToArray();
@@ -992,7 +992,7 @@ public partial class MainWindow : Window
             SettingsError.Text = "";
             RefreshExplorerRegistration();
             ShowSettings(true);
-            _ = CheckFfmpegToolsAsync(settings.ConversionToolFolder);
+            _ = CheckFfmpegToolsAsync(settings.ConversionToolFolder, settings.ConversionProbeFolder);
         }
     }
 
@@ -1109,6 +1109,7 @@ public partial class MainWindow : Window
         ConversionWorkersInput.Maximum = Environment.ProcessorCount;
         ConversionWorkersInput.Value = settings.Conversion.Workers;
         ConversionToolsInput.Text = settings.ConversionToolFolder ?? "";
+        ConversionProbeInput.Text = settings.ConversionProbeFolder ?? "";
         configuringConversion = false;
         ConfigureQualitySlider();
         UpdateConversionWorkersLabel();
@@ -1173,9 +1174,12 @@ public partial class MainWindow : Window
     private void SaveConversionToolsFolder()
     {
         string folder = ConversionToolsInput.Text.Trim().Trim('"');
-        if (!TryGetFfmpegFolder(folder, out _)) return;
-        if (string.Equals(folder, settings.ConversionToolFolder ?? "", StringComparison.OrdinalIgnoreCase)) return;
+        string probeFolder = ConversionProbeInput.Text.Trim().Trim('"');
+        if (!TryGetFfmpegFolders(folder, probeFolder, out _, out _)) return;
+        if (string.Equals(folder, settings.ConversionToolFolder ?? "", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(probeFolder, settings.ConversionProbeFolder ?? "", StringComparison.OrdinalIgnoreCase)) return;
         settings.ConversionToolFolder = folder.Length == 0 ? null : folder;
+        settings.ConversionProbeFolder = probeFolder.Length == 0 ? null : probeFolder;
         SaveSettings();
     }
 
@@ -1190,9 +1194,11 @@ public partial class MainWindow : Window
     {
         try
         {
-            string folder = FolderPickerService.Show(this, "Choose the folder containing FFmpeg and ffprobe", ConversionToolsInput.Text);
+            bool probe = ReferenceEquals(sender, BrowseConversionProbeButton);
+            TextBox input = probe ? ConversionProbeInput : ConversionToolsInput;
+            string folder = FolderPickerService.Show(this, probe ? "Choose the ffprobe folder" : "Choose the FFmpeg folder", input.Text);
             if (folder == null) return;
-            ConversionToolsInput.Text = folder;
+            input.Text = folder;
             SaveConversionToolsFolder();
         }
         catch (Exception error) when (AudioArtwork.IsFileError(error)) { SettingsError.Text = error.Message; }

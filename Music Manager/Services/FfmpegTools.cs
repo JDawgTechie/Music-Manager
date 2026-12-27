@@ -50,18 +50,20 @@ internal static class FfmpegTools
         public string Digest { get; set; }
     }
 
-    public static string ResolveFolder(string value)
+    public static string ResolveFolder(string value, string tool = EncoderName, string preferredFolder = null)
     {
         if (!string.IsNullOrWhiteSpace(value)) return ConfiguredFolder(value);
+        if (preferredFolder != null && File.Exists(Path.Combine(preferredFolder, tool)))
+            return preferredFolder;
         string appFolder = AppDomain.CurrentDomain.BaseDirectory;
-        if (File.Exists(Path.Combine(appFolder, EncoderName))) return FinalFolderPath(appFolder);
+        if (File.Exists(Path.Combine(appFolder, tool))) return FinalFolderPath(appFolder);
         foreach (string entry in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
         {
             string directory = entry.Trim().Trim('"');
             if (!IsAbsolute(directory)) continue;
-            string encoder = Path.Combine(directory, EncoderName);
-            if (!File.Exists(encoder)) continue;
-            return Path.GetDirectoryName(FinalFilePath(encoder));
+            string executable = Path.Combine(directory, tool);
+            if (!File.Exists(executable)) continue;
+            return Path.GetDirectoryName(FinalFilePath(executable));
         }
         return null;
     }
@@ -73,8 +75,8 @@ internal static class FfmpegTools
         bool unc = path.StartsWith(@"\\", StringComparison.Ordinal);
         string components = (absolute ? path.Substring(unc ? 2 : 3) : path).TrimEnd('\\');
         string[] parts = components.Split('\\');
-        if ((!absolute && parts.Length != 1) || (unc && parts.Length < 2) ||
-            (components.Length > 0 && parts.Any(part => !IsFolderName(part))) || components.Length == 0)
+        if ((!absolute && (parts.Length != 1 || components.Length == 0)) || (unc && parts.Length < 2) ||
+            (components.Length > 0 && parts.Any(part => !IsFolderName(part))))
             throw new ArgumentException("Enter a folder name or a full folder path.");
         string folder = Path.GetFullPath(absolute ? path : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, parts[0]));
         if (File.Exists(folder)) throw new ArgumentException("Choose a folder for FFmpeg and ffprobe.");
@@ -188,15 +190,30 @@ internal static class FfmpegTools
         error is HttpRequestException or OperationCanceledException or SerializationException or Win32Exception
             or ArgumentException or NotSupportedException or UnauthorizedAccessException or IOException or InvalidDataException;
 
-    public static async Task<bool> InstallAsync(string folder, Release release, Action<string> status)
+    public static async Task<bool> InstallAsync(string encoderFolder, string probeFolder, Release release, Action<string> status)
     {
-        folder = ConfiguredFolder(folder);
-        string[] tools = [EncoderName, ProbeName];
-        var versions = await Task.WhenAll(tools.Select(name => ReadVersionAsync(folder, name))).ConfigureAwait(false);
-        string[] needed = tools.Where((name, index) => !(Compare(versions[index], release.Version) >= 0)).ToArray();
-        if (needed.Length == 0) return false;
-        await InstallReleaseAsync(folder, release, needed, status).ConfigureAwait(false);
-        return true;
+        var tools = new[]
+        {
+            (Name: EncoderName, Folder: ConfiguredFolder(encoderFolder)),
+            (Name: ProbeName, Folder: ConfiguredFolder(probeFolder))
+        };
+        string[] versions = await Task.WhenAll(tools.Select(tool => ReadVersionAsync(tool.Folder, tool.Name))).ConfigureAwait(false);
+        var pending = tools.Where((tool, index) => !(Compare(versions[index], release.Version) >= 0)).ToArray();
+        foreach (var group in pending.GroupBy(tool => tool.Folder, StringComparer.OrdinalIgnoreCase))
+        {
+            string[] names = group.Select(tool => tool.Name).ToArray();
+            try
+            {
+                await InstallReleaseAsync(group.Key, release, names, status).ConfigureAwait(false);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                status?.Invoke("Waiting for administrator approval…");
+                int exitCode = await RunElevatedAsync(group.Key, names.Contains(EncoderName), names.Contains(ProbeName)).ConfigureAwait(false);
+                if (exitCode != 0) throw new IOException("The administrator update failed.");
+            }
+        }
+        return pending.Length > 0;
     }
 
     private static async Task InstallReleaseAsync(string folder, Release release, string[] needed, Action<string> status = null)
@@ -289,7 +306,8 @@ internal static class FfmpegTools
     public static Task<int> RunElevatedAsync(string folder, bool encoder, bool probe) => Task.Run(() =>
     {
         string selection = encoder && probe ? "both" : encoder ? "ffmpeg" : "ffprobe";
-        string arguments = $"{ElevatedArgument} \"{folder.TrimEnd('\\')}\" {selection}";
+        string quotedFolder = folder.EndsWith("\\", StringComparison.Ordinal) ? folder + "\\" : folder;
+        string arguments = $"{ElevatedArgument} \"{quotedFolder}\" {selection}";
         using Process process = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, arguments)
         {
             UseShellExecute = true,

@@ -15,12 +15,13 @@ public partial class MainWindow
     private bool ffmpegToolsNeedAttention;
     private int ffmpegCheckGeneration;
 
-    private bool TryGetFfmpegFolder(string value, out string folder)
+    private bool TryGetFfmpegFolders(string value, string probeValue, out string folder, out string probeFolder)
     {
-        folder = null;
+        folder = probeFolder = null;
         try
         {
             folder = FfmpegTools.ResolveFolder(value);
+            probeFolder = FfmpegTools.ResolveFolder(probeValue, FfmpegTools.ProbeName, folder);
             ConversionToolsError.Text = "";
             ConversionToolsError.Visibility = Visibility.Collapsed;
             return true;
@@ -38,19 +39,19 @@ public partial class MainWindow
         if (IsLoaded && !configuringConversion && !updatingFfmpegTools)
         {
             FfmpegUpdateStatus.Text = "";
-            await CheckFfmpegToolsAsync(ConversionToolsInput.Text, debounce: true);
+            await CheckFfmpegToolsAsync(ConversionToolsInput.Text, ConversionProbeInput.Text, debounce: true);
         }
     }
 
-    private async Task CheckFfmpegToolsAsync(string value, bool debounce = false)
+    private async Task CheckFfmpegToolsAsync(string value, string probeValue, bool debounce = false)
     {
         if (updatingFfmpegTools) return;
         int generation = ++ffmpegCheckGeneration;
-        bool valid = TryGetFfmpegFolder(value, out string folder);
-        bool needsInstall = folder != null && (!File.Exists(Path.Combine(folder, FfmpegTools.EncoderName))
-            || !File.Exists(Path.Combine(folder, FfmpegTools.ProbeName)));
-        UpdateFfmpegToolsButton.IsEnabled = valid && folder != null && Environment.Is64BitOperatingSystem;
-        UpdateFfmpegToolsButton.Content = folder == null || needsInstall ? "Install Tools" : "Update Tools";
+        bool valid = TryGetFfmpegFolders(value, probeValue, out string folder, out string probeFolder);
+        bool needsInstall = folder == null || probeFolder == null || !File.Exists(Path.Combine(folder, FfmpegTools.EncoderName))
+            || !File.Exists(Path.Combine(probeFolder, FfmpegTools.ProbeName));
+        UpdateFfmpegToolsButton.IsEnabled = valid && Environment.Is64BitOperatingSystem;
+        UpdateFfmpegToolsButton.Content = needsInstall ? "Install Tools" : "Update Tools";
         FfmpegInstallCredit.Visibility = needsInstall && UpdateFfmpegToolsButton.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         if (debounce) await Task.Delay(450);
         if (generation != ffmpegCheckGeneration) return;
@@ -59,18 +60,35 @@ public partial class MainWindow
             SetToolRows(null, null, null, "Choose a valid folder");
             return;
         }
-        SetToolRows(null, null, null, "Checking versions…");
+        SetDetectedToolFolders(folder, probeFolder);
         Task<string> encoder = FfmpegTools.ReadVersionAsync(folder, FfmpegTools.EncoderName);
-        Task<string> probe = FfmpegTools.ReadVersionAsync(folder, FfmpegTools.ProbeName);
-        FfmpegTools.Release latest = null;
-        try { latest = await FfmpegTools.ReadLatestAsync(); }
-        catch (Exception error) when (FfmpegTools.IsUpdateError(error)) { }
+        Task<string> probe = FfmpegTools.ReadVersionAsync(probeFolder, FfmpegTools.ProbeName);
+        Task<FfmpegTools.Release> latestTask = TryReadLatestFfmpegAsync();
         await Task.WhenAll(encoder, probe);
         if (generation != ffmpegCheckGeneration) return;
-
+        SetToolRows(encoder.Result, probe.Result, null);
+        FfmpegTools.Release latest = await latestTask;
+        if (generation != ffmpegCheckGeneration) return;
         SetToolRows(encoder.Result, probe.Result, latest?.Version);
-        if (folder == null)
-            FfmpegUpdateStatus.Text = "Choose a folder to install FFmpeg and ffprobe";
+    }
+
+    private void SetDetectedToolFolders(string folder, string probeFolder)
+    {
+        configuringConversion = true;
+        try
+        {
+            if (folder != null && !ConversionToolsInput.IsKeyboardFocusWithin && string.IsNullOrWhiteSpace(ConversionToolsInput.Text))
+                ConversionToolsInput.Text = folder;
+            if (probeFolder != null && !ConversionProbeInput.IsKeyboardFocusWithin && string.IsNullOrWhiteSpace(ConversionProbeInput.Text))
+                ConversionProbeInput.Text = probeFolder;
+        }
+        finally { configuringConversion = false; }
+    }
+
+    private static async Task<FfmpegTools.Release> TryReadLatestFfmpegAsync()
+    {
+        try { return await FfmpegTools.ReadLatestAsync(); }
+        catch (Exception error) when (FfmpegTools.IsUpdateError(error)) { return null; }
     }
 
     private void SetToolRows(string encoder, string probe, string latest, string activity = null)
@@ -102,7 +120,7 @@ public partial class MainWindow
             _ when latest == null => "Couldn't check latest version",
             _ => "Version comparison unavailable"
         });
-        led.Tag = activity != null ? null : comparison >= 0 ? "Ready" : "Attention";
+        led.Tag = activity != null ? null : installed == null || installed == "Unknown" || comparison < 0 ? "Attention" : "Ready";
     }
 
     private void RefreshToolAttentionBadge()
@@ -130,34 +148,28 @@ public partial class MainWindow
 
     private async void UpdateFfmpegTools_Click(object sender, RoutedEventArgs e)
     {
-        if (updatingFfmpegTools || operation != null ||
-            !TryGetFfmpegFolder(ConversionToolsInput.Text, out string folder) || folder == null) return;
-        SaveConversionToolsFolder();
+        if (updatingFfmpegTools || operation != null || !Environment.Is64BitOperatingSystem ||
+            !TryGetFfmpegFolders(ConversionToolsInput.Text, ConversionProbeInput.Text, out string folder, out string probeFolder)) return;
+        folder ??= AppDomain.CurrentDomain.BaseDirectory;
+        probeFolder ??= AppDomain.CurrentDomain.BaseDirectory;
         ++ffmpegCheckGeneration;
         updatingFfmpegTools = true;
+        ConversionToolsInput.Text = folder;
+        ConversionProbeInput.Text = probeFolder;
+        SaveConversionToolsFolder();
         UpdateFfmpegToolsButton.IsEnabled = false;
         BrowseConversionToolsButton.IsEnabled = false;
+        BrowseConversionProbeButton.IsEnabled = false;
         ConversionToolsInput.IsReadOnly = true;
+        ConversionProbeInput.IsReadOnly = true;
         SettingsButton.IsEnabled = false;
         FfmpegUpdateStatus.Text = "Checking for the latest release…";
         try
         {
             FfmpegTools.Release release = await FfmpegTools.ReadLatestAsync();
-            try
-            {
-                bool changed = await FfmpegTools.InstallAsync(folder, release,
-                    status => Dispatcher.BeginInvoke(new Action(() => FfmpegUpdateStatus.Text = status)));
-                FfmpegUpdateStatus.Text = changed ? $"Installed tools in {folder}" : "Tools are up to date";
-            }
-            catch (UnauthorizedAccessException)
-            {
-                FfmpegUpdateStatus.Text = "Waiting for administrator approval…";
-                var versions = await Task.WhenAll(FfmpegTools.ReadVersionAsync(folder, FfmpegTools.EncoderName),
-                    FfmpegTools.ReadVersionAsync(folder, FfmpegTools.ProbeName));
-                int exit = await FfmpegTools.RunElevatedAsync(folder, !(FfmpegTools.Compare(versions[0], release.Version) >= 0),
-                    !(FfmpegTools.Compare(versions[1], release.Version) >= 0));
-                FfmpegUpdateStatus.Text = exit == 0 ? $"Installed tools in {folder}" : "The administrator update failed";
-            }
+            bool changed = await FfmpegTools.InstallAsync(folder, probeFolder, release,
+                status => Dispatcher.BeginInvoke(new Action(() => FfmpegUpdateStatus.Text = status)));
+            FfmpegUpdateStatus.Text = changed ? "Tools installed" : "Tools are up to date";
         }
         catch (Win32Exception error) when (error.NativeErrorCode == 1223)
         {
@@ -171,9 +183,11 @@ public partial class MainWindow
         {
             updatingFfmpegTools = false;
             BrowseConversionToolsButton.IsEnabled = true;
+            BrowseConversionProbeButton.IsEnabled = true;
             ConversionToolsInput.IsReadOnly = false;
+            ConversionProbeInput.IsReadOnly = false;
             SettingsButton.IsEnabled = operation == null;
-            await CheckFfmpegToolsAsync(ConversionToolsInput.Text);
+            await CheckFfmpegToolsAsync(ConversionToolsInput.Text, ConversionProbeInput.Text);
         }
     }
 }

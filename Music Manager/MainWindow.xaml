@@ -530,7 +530,7 @@
                                 <Slider x:Name="ConversionWorkersInput" Style="{StaticResource SettingsSlider}"
                                         Minimum="1" Maximum="1" TickFrequency="1" IsSnapToTickEnabled="True"
                                         Width="290" HorizontalAlignment="Left" ValueChanged="ConversionWorkers_Changed" AutomationProperties.Name="Parallel encoders"/>
-                                <Label Content="Tools Download Folder" Target="{Binding ElementName=ConversionToolsInput}" Style="{StaticResource FieldLabel}" Margin="0,12,0,0"/>
+                                <Label Content="FFmpeg Folder" Target="{Binding ElementName=ConversionToolsInput}" Style="{StaticResource FieldLabel}" Margin="0,12,0,0"/>
                                 <DockPanel>
                                     <Button x:Name="BrowseConversionToolsButton" DockPanel.Dock="Right" Content="Browse" Style="{StaticResource QuietButton}"
                                             Margin="10,0,0,0" Click="BrowseConversionTools_Click"/>
@@ -538,9 +538,17 @@
                                              VerticalContentAlignment="Center" TextChanged="ConversionTools_TextChanged"
                                              LostKeyboardFocus="ConversionTools_Edited" KeyDown="ConversionTools_KeyDown"/>
                                 </DockPanel>
+                                <Label Content="ffprobe Folder" Target="{Binding ElementName=ConversionProbeInput}" Style="{StaticResource FieldLabel}" Margin="0,12,0,0"/>
+                                <DockPanel>
+                                    <Button x:Name="BrowseConversionProbeButton" DockPanel.Dock="Right" Content="Browse" Style="{StaticResource QuietButton}"
+                                            Margin="10,0,0,0" Click="BrowseConversionTools_Click"/>
+                                    <TextBox x:Name="ConversionProbeInput" Style="{StaticResource ModernTextBox}" MinHeight="40"
+                                             VerticalContentAlignment="Center" TextChanged="ConversionTools_TextChanged"
+                                             LostKeyboardFocus="ConversionTools_Edited" KeyDown="ConversionTools_KeyDown"/>
+                                </DockPanel>
                                 <TextBlock x:Name="ConversionToolsError" Margin="0,6,0,0" TextWrapping="Wrap"
                                            Foreground="{DynamicResource DangerTextBrush}" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
-                                <TextBlock Text="Choose the Music Manager folder or another folder for FFmpeg and ffprobe. A folder name creates a subfolder beside Music Manager. Leave blank to find tools beside Music Manager or on PATH."
+                                <TextBlock Text="Leave a folder blank to find an existing tool automatically. Install Tools puts any tool it cannot find beside Music Manager unless you choose another folder."
                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"/>
                                 <Grid Margin="0,14,0,0">
                                     <Grid.ColumnDefinitions>

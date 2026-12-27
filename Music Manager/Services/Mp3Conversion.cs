@@ -9,13 +9,14 @@ namespace MusicManager;
 
 internal enum Mp3Mode { Variable, Constant, Average }
 
-internal sealed class Mp3Options(Mp3Mode mode, double quality, int workers, string toolFolder)
+internal sealed class Mp3Options(Mp3Mode mode, double quality, int workers, string toolFolder, string probeFolder)
 {
     public static readonly int[] ConstantRates = [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 192, 224, 256, 320];
     public Mp3Mode Mode { get; } = mode;
     public double Quality { get; } = quality;
     public int Workers { get; } = workers;
     public string ToolFolder { get; } = toolFolder;
+    public string ProbeFolder { get; } = probeFolder;
 }
 
 internal sealed class Mp3Result(string source, string destination, string issue)
@@ -38,9 +39,11 @@ internal sealed class Mp3Conversion
         if (folder == null)
             throw new FileNotFoundException("FFmpeg was not found beside Music Manager or on PATH. Choose a Tools Download Folder in Settings, then select Install Tools.");
         ffmpeg = Path.Combine(folder, FfmpegTools.EncoderName);
-        ffprobe = Path.Combine(folder, FfmpegTools.ProbeName);
+        string probe = FfmpegTools.ResolveFolder(options.ProbeFolder, FfmpegTools.ProbeName, folder);
+        if (probe == null) throw new FileNotFoundException("ffprobe was not found. Use Install Tools in Settings.");
+        ffprobe = Path.Combine(probe, FfmpegTools.ProbeName);
         if (!File.Exists(ffmpeg) || !File.Exists(ffprobe))
-            throw new FileNotFoundException("FFmpeg and ffprobe are required in the same folder. Use Install Tools or Update Tools in Settings.");
+            throw new FileNotFoundException("FFmpeg and ffprobe are required. Check their folders or use Install Tools in Settings.");
     }
 
     public async Task<Mp3Result> ConvertAsync(string source, Action<double> progress, CancellationToken token)
