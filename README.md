@@ -26,7 +26,7 @@ Get the Windows ZIP from the [Releases page](https://github.com/JDawgTechie/Musi
 1. Open **Settings** and choose your library under **Source Folder**. A blank field uses the folder containing Music Manager. **Rescan** refreshes the list.
 2. Under **Album Art**, set the maximum width and height and choose **Baseline JPEG** or **PNG**. Review the **Current** and **After Fix** columns, then click **Fix Album Art**. With no files selected in that list, the button processes the entire list.
 3. To add a cover, select the tracks in **Files Without Album Art** and drop an image onto the selection. To edit metadata, select tracks under **All Music** and choose **Edit Tags**.
-4. To convert audio, configure the bitrate under **Settings → MP3 Conversion**. Use **Install Tools** or provide a folder containing `ffmpeg.exe` and `ffprobe.exe`. You can also leave the folder blank to use a preinstalled pair on PATH. Select tracks in **All Music** and click **Convert**.
+4. To convert audio, configure the bitrate under **Settings → MP3 Conversion**. To install FFmpeg and ffprobe, choose the folder containing Music Manager or another folder, then select **Install Tools**. You can also leave the folder blank to use a preinstalled pair beside Music Manager or on PATH. Select tracks in **All Music** and click **Convert**.
 5. To open files from Explorer, click **Register** under **Settings → File Explorer**. Select one or more audio files, right-click, and choose **Music Manager**. On Windows 11, look under **Show more options**.
 
 ### Audio formats for MP3 conversion

@@ -53,14 +53,15 @@ internal static class FfmpegTools
     public static string ResolveFolder(string value)
     {
         if (!string.IsNullOrWhiteSpace(value)) return ConfiguredFolder(value);
+        string appFolder = AppDomain.CurrentDomain.BaseDirectory;
+        if (File.Exists(Path.Combine(appFolder, EncoderName))) return FinalFolderPath(appFolder);
         foreach (string entry in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
         {
             string directory = entry.Trim().Trim('"');
             if (!IsAbsolute(directory)) continue;
             string encoder = Path.Combine(directory, EncoderName);
             if (!File.Exists(encoder)) continue;
-            string actualFolder = Path.GetDirectoryName(FinalFilePath(encoder));
-            if (!IsAppFolder(actualFolder)) return actualFolder;
+            return Path.GetDirectoryName(FinalFilePath(encoder));
         }
         return null;
     }
@@ -76,12 +77,8 @@ internal static class FfmpegTools
             (components.Length > 0 && parts.Any(part => !IsFolderName(part))) || components.Length == 0)
             throw new ArgumentException("Enter a folder name or a full folder path.");
         string folder = Path.GetFullPath(absolute ? path : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, parts[0]));
-        if (IsAppFolder(folder) || File.Exists(folder))
-            throw new ArgumentException("Choose a separate folder for FFmpeg and ffprobe.");
-        if (Directory.Exists(folder)) folder = FinalFolderPath(folder);
-        if (IsAppFolder(folder))
-            throw new ArgumentException("Choose a separate folder for FFmpeg and ffprobe.");
-        return folder;
+        if (File.Exists(folder)) throw new ArgumentException("Choose a folder for FFmpeg and ffprobe.");
+        return Directory.Exists(folder) ? FinalFolderPath(folder) : folder;
     }
 
     private static bool IsAbsolute(string value) => value.StartsWith(@"\\", StringComparison.Ordinal) ||
@@ -90,9 +87,6 @@ internal static class FfmpegTools
     private static bool IsFolderName(string part) => part.Length > 0 && part.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 &&
         !part.EndsWith(".", StringComparison.Ordinal) && !part.EndsWith(" ", StringComparison.Ordinal) &&
         !ReservedFolder.IsMatch(part.Split('.')[0]);
-
-    private static bool IsAppFolder(string folder) => string.Equals(
-        folder.TrimEnd('\\', '/'), AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
     private static string FinalFilePath(string path)
     {

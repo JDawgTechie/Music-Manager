@@ -36,7 +36,7 @@ internal sealed class Mp3Conversion
         this.options = options;
         string folder = FfmpegTools.ResolveFolder(options.ToolFolder);
         if (folder == null)
-            throw new FileNotFoundException("FFmpeg was not found on PATH. Choose a Tools Download Folder in Settings, then select Install Tools.");
+            throw new FileNotFoundException("FFmpeg was not found beside Music Manager or on PATH. Choose a Tools Download Folder in Settings, then select Install Tools.");
         ffmpeg = Path.Combine(folder, FfmpegTools.EncoderName);
         ffprobe = Path.Combine(folder, FfmpegTools.ProbeName);
         if (!File.Exists(ffmpeg) || !File.Exists(ffprobe))

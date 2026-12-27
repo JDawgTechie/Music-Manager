@@ -540,7 +540,7 @@
                                 </DockPanel>
                                 <TextBlock x:Name="ConversionToolsError" Margin="0,6,0,0" TextWrapping="Wrap"
                                            Foreground="{DynamicResource DangerTextBrush}" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
-                                <TextBlock Text="Enter a folder name to install alongside Music Manager or a full path to install elsewhere.&#x0A;Leave blank to use preinstalled FFmpeg. ffprobe will be installed alongside FFmpeg."
+                                <TextBlock Text="Choose the Music Manager folder or another folder for FFmpeg and ffprobe. A folder name creates a subfolder beside Music Manager. Leave blank to find tools beside Music Manager or on PATH."
                                            TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"/>
                                 <Grid Margin="0,14,0,0">
                                     <Grid.ColumnDefinitions>
