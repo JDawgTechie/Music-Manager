@@ -19,14 +19,14 @@ Music Manager is a Windows app for standardizing embedded album covers, filling 
 
 ## Download
 
-Get the Windows ZIP from the [Releases page](https://github.com/JDawgTechie/Music-Manager/releases/latest). Extract it to a folder you want to keep, then open `Music Manager.exe`. The release includes `SHA256SUMS.txt` for verifying the downloads. FFmpeg and ffprobe can be installed separately through **Settings → MP3 Conversion**.
+Get the Windows ZIP from the [Releases page](https://github.com/JDawgTechie/Music-Manager/releases/latest). Extract it to a folder you want to keep, then open `Music Manager.exe`. The release includes `SHA256SUMS.txt` for verifying the downloads. FFmpeg and ffprobe can be installed separately through **Settings → Tools**.
 
 ## Usage
 
 1. Open **Settings** and choose your library under **Source Folder**. A blank field uses the folder containing Music Manager. **Rescan** refreshes the list.
 2. Under **Album Art**, set the maximum width and height and choose **Baseline JPEG** or **PNG**. Review the **Current** and **After Fix** columns, then click **Fix Album Art**. With no files selected in that list, the button processes the entire list.
 3. To add a cover, select the tracks in **Files Without Album Art** and drop an image onto the selection. To edit metadata, select tracks under **All Music** and choose **Edit Tags**.
-4. To convert audio, configure the bitrate under **Settings → MP3 Conversion**. You can set the FFmpeg and ffprobe folders separately. Music Manager fills blank fields when it finds existing tools. Select **Install Tools** to install any missing tools, with the Music Manager folder as the default for each blank field. Select tracks in **All Music** and click **Convert**.
+4. To convert audio, configure the bitrate under **Settings → MP3 Conversion**. Under **Settings → Tools**, you can set the FFmpeg and ffprobe folders separately. Music Manager fills blank fields when it finds existing tools. Select **Install Tools** to install any missing tools, with the Music Manager folder as the default for each blank field. Select tracks in **All Music** and click **Convert**.
 5. To open files from Explorer, click **Register** under **Settings → File Explorer**. Select one or more audio files, right-click, and choose **Music Manager**. On Windows 11, look under **Show more options**.
 
 ### Audio formats for MP3 conversion

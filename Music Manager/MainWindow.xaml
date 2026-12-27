@@ -552,6 +552,13 @@
                                 <Slider x:Name="ConversionWorkersInput" Style="{StaticResource SettingsSlider}"
                                         Minimum="1" Maximum="1" TickFrequency="1" IsSnapToTickEnabled="True"
                                         Width="290" HorizontalAlignment="Left" ValueChanged="ConversionWorkers_Changed" AutomationProperties.Name="Parallel encoders"/>
+                                <TextBlock Text="Verified MP3s replace their source files in the same folder"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Tools" Style="{StaticResource GroupTitle}"/>
                                 <Label Content="FFmpeg Folder" Target="{Binding ElementName=ConversionToolsInput}" Style="{StaticResource FieldLabel}" Margin="0,12,0,0"/>
                                 <DockPanel>
                                     <Button x:Name="BrowseConversionToolsButton" DockPanel.Dock="Right" Content="Browse" Style="{StaticResource QuietButton}"
@@ -609,8 +616,6 @@
                                            TextWrapping="Wrap" Visibility="Collapsed">
                                     <Run Text="FFmpeg and ffprobe are developed by the "/><Hyperlink NavigateUri="https://ffmpeg.org/" RequestNavigate="FfmpegLink_RequestNavigate" Foreground="{DynamicResource AccentBrush}">FFmpeg project</Hyperlink><Run Text=". Music Manager downloads the Windows builds directly from "/><Hyperlink NavigateUri="https://github.com/GyanD/codexffmpeg/releases" RequestNavigate="FfmpegLink_RequestNavigate" Foreground="{DynamicResource AccentBrush}">Gyan Doshi’s GitHub releases</Hyperlink><Run Text=". These builds are licensed under "/><Hyperlink NavigateUri="https://opensource.org/license/gpl-3.0" RequestNavigate="FfmpegLink_RequestNavigate" Foreground="{DynamicResource AccentBrush}">GPLv3</Hyperlink><Run Text="."/>
                                 </TextBlock>
-                                <TextBlock Text="Verified MP3s replace their source files in the same folder"
-                                           TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
